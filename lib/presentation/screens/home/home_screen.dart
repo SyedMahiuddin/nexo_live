@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_feather_icons/flutter_feather_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../data/models/room_model.dart';
+import '../../../data/models/user_model.dart';
 import '../../../providers/theme_provider.dart';
 import '../../widgets/home/stream_card.dart';
 import '../../widgets/home/stream_filter_chips.dart';
-import '../../widgets/common/custom_avatar.dart';
-import '../../widgets/common/custom_badge.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -111,15 +112,18 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               delegate: SliverChildBuilderDelegate(
                     (context, index) {
+                  final rooms = _getMockRooms();
+                  final room = rooms[index];
+
                   return StreamCard(
-                    streamId: 'stream_$index',
-                    thumbnailUrl: 'https://picsum.photos/seed/$index/400/600',
-                    userAvatarUrl: 'https://i.pravatar.cc/150?img=$index',
-                    userName: _getDemoUserName(index),
-                    viewerCount: _getDemoViewerCount(index),
+                    streamId: room.id,
+                    thumbnailUrl: room.thumbnail ?? 'https://picsum.photos/seed/${room.id}/400/600',
+                    userAvatarUrl: room.host.avatar ?? 'https://i.pravatar.cc/150?img=$index',
+                    userName: room.host.displayName ?? room.host.username,
+                    viewerCount: room.participantCount,
                     isLive: true,
-                    countryCode: _getDemoCountryCode(index),
-                    roomType: index % 2 == 0 ? 'Video Room' : 'Audio Room',
+                    countryCode: room.host.countryCode ?? 'US',
+                    roomType: room.type == RoomType.video ? 'Video Room' : 'Audio Room',
                   );
                 },
                 childCount: 20,
@@ -128,6 +132,51 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  List<RoomModel> _getMockRooms() {
+    return List.generate(
+      20,
+          (index) {
+        final mockHost = UserModel(
+          id: 'host_$index',
+          username: _getDemoUserName(index).toLowerCase().replaceAll(' ', '_'),
+          displayName: _getDemoUserName(index),
+          avatar: 'https://i.pravatar.cc/150?img=$index',
+          countryCode: _getDemoCountryCode(index),
+          isOnline: true,
+          level: (index % 10) + 1,
+          followersCount: (index + 1) * 1000,
+          createdAt: DateTime.now(),
+        );
+
+        final participants = List.generate(
+          _getDemoViewerCount(index),
+              (i) => UserModel(
+            id: 'user_${index}_$i',
+            username: 'user_$i',
+            displayName: 'User $i',
+            avatar: 'https://i.pravatar.cc/150?img=${(index + i) % 50}',
+            isOnline: i % 3 == 0,
+            createdAt: DateTime.now(),
+          ),
+        );
+
+        return RoomModel(
+          id: 'room_$index',
+          name: '${_getDemoUserName(index)}\'s Room',
+          description: 'Join us for fun and entertainment!',
+          welcomeMessage: 'Welcome! Let\'s have a great time 🎉',
+          host: mockHost,
+          type: index % 2 == 0 ? RoomType.video : RoomType.audio,
+          category: _getRoomCategory(index),
+          thumbnail: 'https://picsum.photos/seed/$index/400/600',
+          participants: participants,
+          speakers: participants.take(5).toList(),
+          createdAt: DateTime.now(),
+        );
+      },
     );
   }
 
@@ -152,5 +201,16 @@ class _HomeScreenState extends State<HomeScreen> {
   String _getDemoCountryCode(int index) {
     final codes = ['US', 'UK', 'JP', 'KR', 'FR', 'DE', 'BR', 'IN'];
     return codes[index % codes.length];
+  }
+
+  RoomCategory _getRoomCategory(int index) {
+    final categories = [
+      RoomCategory.party,
+      RoomCategory.music,
+      RoomCategory.gaming,
+      RoomCategory.talk,
+      RoomCategory.casual,
+    ];
+    return categories[index % categories.length];
   }
 }

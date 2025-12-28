@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_feather_icons/flutter_feather_icons.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../data/models/room_model.dart';
+import '../../../data/models/user_model.dart';
 import '../common/custom_avatar.dart';
 import '../common/custom_badge.dart';
 
@@ -31,7 +34,9 @@ class StreamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        // Navigate to stream detail
+        // Create a mock room model and navigate
+        final mockRoom = _createMockRoom();
+        context.push('/room/${mockRoom.id}', extra: mockRoom);
       },
       child: Container(
         decoration: BoxDecoration(
@@ -189,5 +194,45 @@ class StreamCard extends StatelessWidget {
       return '${(count / 1000).toStringAsFixed(1)}K';
     }
     return count.toString();
+  }
+
+  // Create a mock room model for navigation
+  RoomModel _createMockRoom() {
+    final mockHost = UserModel(
+      id: streamId,
+      username: userName.toLowerCase().replaceAll(' ', '_'),
+      displayName: userName,
+      avatar: userAvatarUrl,
+      countryCode: countryCode,
+      isOnline: true,
+      createdAt: DateTime.now(),
+    );
+
+    // Generate mock participants
+    final participants = List.generate(
+      viewerCount > 20 ? 20 : viewerCount,
+          (index) => UserModel(
+        id: 'user_$index',
+        username: 'user_$index',
+        displayName: 'User ${index + 1}',
+        avatar: 'https://i.pravatar.cc/150?img=$index',
+        isOnline: true,
+        createdAt: DateTime.now(),
+      ),
+    );
+
+    return RoomModel(
+      id: streamId,
+      name: '$userName\'s Room',
+      description: 'Join us for an amazing conversation!',
+      welcomeMessage: 'Welcome to the room! 👋',
+      host: mockHost,
+      type: roomType == 'Video Room' ? RoomType.video : RoomType.audio,
+      category: RoomCategory.casual,
+      thumbnail: thumbnailUrl,
+      participants: participants,
+      speakers: participants.take(3).toList(),
+      createdAt: DateTime.now(),
+    );
   }
 }

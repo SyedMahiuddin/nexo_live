@@ -4,6 +4,8 @@ import '../../presentation/screens/auth/welcome_screen.dart';
 import '../../presentation/screens/auth/gender_selection_screen.dart';
 import '../../presentation/screens/auth/age_selection_screen.dart';
 import '../../presentation/screens/main/main_navigation.dart';
+import '../../presentation/screens/room/room_detail_screen.dart';
+import '../../data/models/room_model.dart';
 
 class AppRouter {
   static final GoRouter router = GoRouter(
@@ -24,6 +26,13 @@ class AppRouter {
       GoRoute(
         path: '/main',
         builder: (context, state) => const MainNavigation(),
+      ),
+      GoRoute(
+        path: '/room/:id',
+        builder: (context, state) {
+          final room = state.extra as RoomModel;
+          return RoomDetailScreen(room: room);
+        },
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
