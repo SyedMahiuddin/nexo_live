@@ -1,8 +1,16 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_feather_icons/flutter_feather_icons.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
+import '../home/home_screen.dart';
+import '../explore/explore_screen.dart';
+import '../create/create_screen.dart';
+import '../chat/chat_list_screen.dart';
+import '../profile/profile_screen.dart';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Add this import
+import 'package:flutter_feather_icons/flutter_feather_icons.dart';
+import '../../../core/constants/app_colors.dart';
 import '../home/home_screen.dart';
 import '../explore/explore_screen.dart';
 import '../create/create_screen.dart';
@@ -28,99 +36,106 @@ class _MainNavigationState extends State<MainNavigation> {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Scaffold(
-      extendBody: true,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
+  void initState() {
+    super.initState();
+    // Make system navigation bar transparent
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(isDark),
+    );
+    // Enable edge-to-edge
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        extendBody: true,
+        extendBodyBehindAppBar: true,
+        backgroundColor: Colors.transparent,
+        body: Stack(
+          children: [
+            // Screens
+            IndexedStack(
+              index: _currentIndex,
+              children: _screens,
+            ),
+            // Bottom nav overlay
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildBottomNavigationBar(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildBottomNavigationBar(bool isDark) {
-    return Container(
-      margin: const EdgeInsets.only(
-        left: 20,
-        right: 20,
-        bottom: 16,
-      ),
-      height: 65,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(40),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.purpleAccent.withOpacity(0.15),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+  Widget _buildBottomNavigationBar() {
+    return SizedBox(
+      height: 90 + MediaQuery.of(context).padding.bottom,
+      child: Stack(
+        children: [
+          // Background frame image
+          Positioned.fill(
+            child: Image.asset(
+              'assets/frames/bottomFrame.png',
+              fit: BoxFit.fill,
+            ),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(40),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                  // Dark mode: white glass
-                  Colors.white.withOpacity(0.25),
-                  Colors.white.withOpacity(0.15),
-                ]
-                    : [
-                  // Light mode: dark glass
-                  Colors.purpleAccent.withOpacity(0.25),
-                  Colors.purpleAccent.withOpacity(0.15),
+          // Navigation items overlay
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.of(context).padding.bottom,
+            top: 0,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _buildNavItem(
+                    icon: FeatherIcons.home,
+                    label: 'Home',
+                    index: 0,
+                  ),
+                  _buildNavItem(
+                    icon: FeatherIcons.disc,
+                    label: 'Explore',
+                    index: 1,
+                  ),
+                  _buildNavItem(
+                    icon: FeatherIcons.plusCircle,
+                    label: 'Create',
+                    index: 2,
+                    isCenter: true,
+                  ),
+                  _buildNavItem(
+                    icon: FeatherIcons.messageCircle,
+                    label: 'Chats',
+                    index: 3,
+                  ),
+                  _buildNavItem(
+                    icon: FeatherIcons.user,
+                    label: 'Profile',
+                    index: 4,
+                  ),
                 ],
               ),
-              borderRadius: BorderRadius.circular(40),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withOpacity(0.3)
-                    : Colors.purple.withOpacity(0.3),
-                width: 1.5,
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildNavItem(
-                  icon: FeatherIcons.home,
-                  label: 'Home',
-                  index: 0,
-                  isDark: isDark,
-                ),
-                _buildNavItem(
-                  icon: FeatherIcons.disc,
-                  label: 'Explore',
-                  index: 1,
-                  isDark: isDark,
-                ),
-                _buildCenterButton(),
-                _buildNavItem(
-                  icon: FeatherIcons.messageCircle,
-                  label: 'Chats',
-                  index: 3,
-                  isDark: isDark,
-                ),
-                _buildNavItem(
-                  icon: FeatherIcons.user,
-                  label: 'Profile',
-                  index: 4,
-                  isDark: isDark,
-                ),
-              ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -129,74 +144,47 @@ class _MainNavigationState extends State<MainNavigation> {
     required IconData icon,
     required String label,
     required int index,
-    required bool isDark,
+    bool isCenter = false,
   }) {
     final isSelected = _currentIndex == index;
 
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _currentIndex = index),
+        onTap: () {
+          if (isCenter) {
+            _showCreateModal(context);
+          } else {
+            setState(() => _currentIndex = index);
+          }
+        },
         behavior: HitTestBehavior.opaque,
         child: Container(
-          color: Colors.transparent,
+          padding: EdgeInsets.only(
+            bottom: isCenter ? 12 : 0,
+            top: isCenter ? 0 : 8,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Icon(
                 icon,
-                color: isDark
-                    ? Colors.white.withOpacity(isSelected ? 1.0 : 0.6)
-                    : Colors.white.withOpacity(isSelected ? 1.0 : 0.6),
-                size: 24,
+                color: Colors.white.withOpacity(isSelected ? 1.0 : 0.7),
+                size: isCenter ? 32 : 24,
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isDark
-                      ? Colors.white.withOpacity(isSelected ? 1.0 : 0.6)
-                      : Colors.white.withOpacity(isSelected ? 1.0 : 0.6),
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              if (!isCenter) ...[
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(isSelected ? 1.0 : 0.7),
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterButton() {
-    return GestureDetector(
-      onTap: () => _showCreateModal(context),
-      child: Container(
-        width: 60,
-        height: 60,
-        margin: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFF1B8D),
-              Color(0xFFFF6B9D),
-            ],
-          ),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFF1B8D).withOpacity(0.5),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: const Icon(
-          FeatherIcons.plusCircle,
-          color: Colors.white,
-          size: 28,
         ),
       ),
     );

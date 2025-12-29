@@ -22,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with TickerProviderStateMixin {
   String _selectedFilter = 'Nearby';
+  String _selectedTab = 'Hot';
   late PageController _carouselController;
   int _currentCarouselIndex = 0;
   late AnimationController _glowController;
@@ -92,19 +93,19 @@ class _HomeScreenState extends State<HomeScreen>
               child: CustomScrollView(
                 physics: const BouncingScrollPhysics(),
                 slivers: [
-                  // Premium App Bar
+                  // Top Navigation Tabs
                   SliverToBoxAdapter(
-                    child: _buildPremiumAppBar(isDark),
+                    child: _buildTopTabs(isDark),
                   ),
 
-                  // Featured Carousel Section
+                  // Featured Banner (replaces carousel)
                   SliverToBoxAdapter(
-                    child: _buildFeaturedCarousel(rooms.take(5).toList(), isDark),
+                    child: _buildFeaturedBanner(isDark),
                   ),
 
-                  // 🎮 Games Section - NEW
+                  // Feature Cards Row (Charm, CP, Room)
                   SliverToBoxAdapter(
-                    child: _buildGamesSection(isDark),
+                    child: _buildFeatureCards(isDark),
                   ),
 
                   // Filter Tabs
@@ -112,15 +113,11 @@ class _HomeScreenState extends State<HomeScreen>
                     child: _buildFilterTabs(isDark),
                   ),
 
-                  // Section Title
-                  SliverToBoxAdapter(
-                    child: _buildSectionTitle(isDark),
-                  ),
-
-                  // Premium Room Grid
+                  // Premium Room Grid with decorative borders
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
+                      vertical: 20,
                     ),
                     sliver: SliverGrid(
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -131,13 +128,13 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                       delegate: SliverChildBuilderDelegate(
                             (context, index) {
-                          return _buildPremiumRoomCard(
-                            rooms[index + 5],
+                          return _buildDecorativeRoomCard(
+                            rooms[index],
                             isDark,
                             index,
                           );
                         },
-                        childCount: rooms.length - 5,
+                        childCount: rooms.length,
                       ),
                     ),
                   ),
@@ -155,279 +152,403 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  // 🎮 NEW: Games Section Widget
-  Widget _buildGamesSection(bool isDark) {
-    final games = _getMockGames();
+  Widget _buildTopTabs(bool isDark) {
+    final tabs = [
+      {'label': 'Hot', 'icon': FeatherIcons.trendingUp},
+      {'label': 'Followed', 'icon': FeatherIcons.heart},
+      {'label': 'Notes', 'icon': FeatherIcons.fileText},
+      {'label': 'Search', 'icon': FeatherIcons.search},
+      {'label': 'Castle', 'icon': FeatherIcons.award},
+    ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFFD700).withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      FeatherIcons.target,
-                      color: Colors.white,
-                      size: 18,
-                    ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: tabs.map((tab) {
+            final isSelected = _selectedTab == tab['label'] as String;
+            return GestureDetector(
+              onTap: () => setState(() => _selectedTab = tab['label'] as String),
+              child: Container(
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: isSelected
+                      ? const LinearGradient(
+                    colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
+                  )
+                      : null,
+                  color: isSelected
+                      ? null
+                      : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.black.withOpacity(0.05)),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFFFF1B8D)
+                        : (isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.black.withOpacity(0.08)),
+                    width: 2,
                   ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                  boxShadow: isSelected
+                      ? [
+                    BoxShadow(
+                      color: const Color(0xFFFF1B8D).withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      tab['icon'] as IconData,
+                      color: isSelected
+                          ? Colors.white
+                          : (isDark
+                          ? Colors.white.withOpacity(0.7)
+                          : Colors.black.withOpacity(0.7)),
+                      size: 16,
+                    ),
+                    if (tab['label'] == 'Hot' || tab['label'] == 'Followed') ...[
+                      const SizedBox(width: 6),
                       Text(
-                        'Play & Win',
+                        tab['label'] as String,
                         style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black,
-                        ),
-                      ),
-                      Text(
-                        'Games with friends',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? Colors.white.withOpacity(0.5)
-                              : Colors.black.withOpacity(0.5),
+                          color: isSelected
+                              ? Colors.white
+                              : (isDark
+                              ? Colors.white.withOpacity(0.7)
+                              : Colors.black.withOpacity(0.7)),
+                          fontSize: 13,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                         ),
                       ),
                     ],
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => context.push('/games'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF1B8D).withOpacity(0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    children: [
-                      Text(
-                        'View All',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(
-                        FeatherIcons.arrowRight,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            );
+          }).toList(),
         ),
-
-        // Games Horizontal List
-        SizedBox(
-          height: 160,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            itemCount: games.length,
-            itemBuilder: (context, index) {
-              return _buildGameCard(games[index], isDark, index);
-            },
-          ),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildGameCard(GameModel game, bool isDark, int index) {
-    final gradients = [
-      const [Color(0xFFFF1B8D), Color(0xFF9C27B0)],
-      const [Color(0xFF3B82F6), Color(0xFF9333EA)],
-      const [Color(0xFFFFD700), Color(0xFFFFA500)],
-      const [Color(0xFF10B981), Color(0xFF059669)],
-      const [Color(0xFFFF6B4A), Color(0xFFFF8C6B)],
-    ];
-
-    final gradient = gradients[index % gradients.length];
-
-    return GestureDetector(
-      onTap: () => context.push('/games'),
-      child: Container(
-        width: 130,
-        margin: const EdgeInsets.only(right: 14),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-              Colors.white.withOpacity(0.12),
-              Colors.white.withOpacity(0.05),
-            ]
-                : [
-              Colors.black.withOpacity(0.06),
-              Colors.black.withOpacity(0.02),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withOpacity(0.1)
-                : Colors.black.withOpacity(0.08),
-          ),
+  Widget _buildFeaturedBanner(bool isDark) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      height: 160,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D), Color(0xFF9C27B0)],
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Game Icon
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: gradient),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: gradient[0].withOpacity(0.4),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text(
-                  game.thumbnailUrl,
-                  style: const TextStyle(fontSize: 28),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Game Name
-            Text(
-              game.name,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : Colors.black,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-
-            // Players count
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  FeatherIcons.users,
-                  size: 11,
-                  color: isDark
-                      ? Colors.white.withOpacity(0.5)
-                      : Colors.black.withOpacity(0.5),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${game.playerCount}+ playing',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: isDark
-                        ? Colors.white.withOpacity(0.5)
-                        : Colors.black.withOpacity(0.5),
-                  ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFF1B8D).withOpacity(0.4),
+            blurRadius: 25,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Decorative pattern overlay
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 15,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
-          ],
-        ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                children: [
+                  // Background network image
+                  Positioned.fill(
+                    child: Image.network(
+                      "https://casinolandia.com/wp-content/uploads/2024/11/Vulcans-Gold-Win2.jpg",
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          decoration: BoxDecoration(),
+                        );
+                      },
+                    ),
+                  ),
+                  // Gradient overlay
+                  // Container(
+                  //   decoration: BoxDecoration(
+                  //     gradient: LinearGradient(
+                  //       begin: Alignment.topCenter,
+                  //       end: Alignment.bottomCenter,
+                  //       colors: [
+                  //         Colors.black.withOpacity(0.3),
+                  //         Colors.black.withOpacity(0.6),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
+                  // // Content
+                  // Padding(
+                  //   padding: const EdgeInsets.all(14),
+                  //   child: Column(
+                  //     crossAxisAlignment: CrossAxisAlignment.start,
+                  //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  //     children: [
+                  //       Row(
+                  //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  //         children: [
+                  //           Text(
+                  //             "Games",
+                  //             style: const TextStyle(
+                  //               color: Colors.white,
+                  //               fontSize: 18,
+                  //               fontWeight: FontWeight.bold,
+                  //               shadows: [
+                  //                 Shadow(
+                  //                   color: Colors.black45,
+                  //                   offset: Offset(1, 1),
+                  //                   blurRadius: 3,
+                  //                 ),
+                  //               ],
+                  //             ),
+                  //           ),
+                  //
+                  //         ],
+                  //       ),
+                  //
+                  //     ],
+                  //   ),
+                  // ),
+                ],
+              ),
+            ),
+          ),
+          // Center(
+          //   child: Column(
+          //     mainAxisAlignment: MainAxisAlignment.center,
+          //     children: [
+          //       const Icon(
+          //         FeatherIcons.zap,
+          //         color: Colors.white,
+          //         size: 40,
+          //       ),
+          //       const SizedBox(height: 12),
+          //       const Text(
+          //         'Featured Games',
+          //         style: TextStyle(
+          //           fontSize: 28,
+          //           fontWeight: FontWeight.bold,
+          //           color: Colors.white,
+          //           letterSpacing: 0.5,
+          //         ),
+          //       ),
+          //       const SizedBox(height: 4),
+          //       Text(
+          //         'Discover amazing live rooms',
+          //         style: TextStyle(
+          //           fontSize: 14,
+          //           color: Colors.white.withOpacity(0.8),
+          //         ),
+          //       ),
+          //     ],
+          //   ),
+          // ),
+        ],
       ),
     );
   }
 
-  // Mock Games Data
-  List<GameModel> _getMockGames() {
-    return [
-      GameModel(
-        id: 'game_1',
-        name: 'Ludo',
-        description: 'Classic board game',
-        thumbnailUrl: '🎲',
-        category: GameCategory.casual,
-        playerCount: 1250,
+  Widget _buildFeatureCards(bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: Row(
+        children: [
+          // Charm Card - larger left card
+          Expanded(
+            child: _buildFeatureCard(
+              title: 'Charm',
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
+              ),
+              icon: FeatherIcons.gift,
+              isDark: isDark,
+              height: 200,
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Right Column with CP and Room
+          Expanded(
+            child: Column(
+              children: [
+                // CP Card
+                _buildFeatureCard(
+                  title: 'CP',
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFF6B9D), Color(0xFFFFB6D9)],
+                  ),
+                  icon: FeatherIcons.heart,
+                  isDark: isDark,
+                  height: 94,
+                ),
+                const SizedBox(height: 12),
+                // Room Card
+                _buildFeatureCard(
+                  title: 'Room',
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                  ),
+                  icon: FeatherIcons.home,
+                  isDark: isDark,
+                  height: 94,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      GameModel(
-        id: 'game_2',
-        name: 'Quiz',
-        description: 'Test your knowledge',
-        thumbnailUrl: '🧠',
-        category: GameCategory.puzzle,
-        playerCount: 890,
-      ),
-      GameModel(
-        id: 'game_3',
-        name: 'Bingo',
-        description: 'Lucky numbers',
-        thumbnailUrl: '🎯',
-        category: GameCategory.casual,
-        playerCount: 2100,
-      ),
-      GameModel(
-        id: 'game_4',
-        name: 'Cards',
-        description: 'Play with friends',
-        thumbnailUrl: '🃏',
-        category: GameCategory.strategy,
-        playerCount: 650,
-      ),
-      GameModel(
-        id: 'game_5',
-        name: 'Spin Wheel',
-        description: 'Try your luck',
-        thumbnailUrl: '🎡',
-        category: GameCategory.casual,
-        playerCount: 3200,
-      ),
-    ];
+    );
   }
 
-  // ... REST OF THE EXISTING CODE REMAINS THE SAME ...
-  // (Keep all other methods from the previous home_screen.dart)
+  Widget _buildFeatureCard({
+    required String title,
+    required Gradient gradient,
+    required IconData icon,
+    required bool isDark,
+    required double height,
+  }) {
+
+    String imageCover=title=="Charm"?
+        "https://pbs.twimg.com/media/GGTLlNPWwAAp8IH.jpg":
+    title == 'CP'?"https://img.mrq.com/flicker-test/header_twilight_princess_5d3d20a1e2.jpg":
+    "https://www.gamingintelligence.com/studio-showcase/wp-content/uploads/sites/6/2024/12/Pragmatic_TwilightPrincess.jpg";
+    return GestureDetector(
+      onTap: () {
+        if (title == 'Charm' || title == 'CP' || title == 'Room') {
+          context.push('/games');
+        }
+      },
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 15,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              // Background network image
+              Positioned.fill(
+                child: Image.network(
+                  imageCover,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      decoration: BoxDecoration(gradient: gradient),
+                    );
+                  },
+                ),
+              ),
+              // Gradient overlay
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.3),
+                      Colors.black.withOpacity(0.6),
+                    ],
+                  ),
+                ),
+              ),
+              // Content
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black45,
+                                offset: Offset(1, 1),
+                                blurRadius: 3,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.3),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            icon,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                    // Small avatars at bottom
+                    if (height > 100)
+                      Row(
+                        children: List.generate(3, (index) {
+                          return Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            child: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: Colors.white,
+                              child: CircleAvatar(
+                                radius: 14,
+                                backgroundImage: NetworkImage(
+                                  'https://i.pravatar.cc/150?img=${index + 1}',
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildAmbientEffects() {
     return Stack(
@@ -476,542 +597,7 @@ class _HomeScreenState extends State<HomeScreen>
             },
           ),
         ),
-        Positioned(
-          bottom: 100,
-          right: -50,
-          child: AnimatedBuilder(
-            animation: _glowAnimation,
-            builder: (context, child) {
-              return Container(
-                width: 250,
-                height: 250,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      const Color(0xFF3B82F6).withOpacity(_glowAnimation.value * 0.15),
-                      const Color(0xFF3B82F6).withOpacity(0),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
       ],
-    );
-  }
-
-  Widget _buildPremiumAppBar(bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [Colors.white, Color(0xFFFF6B9D)],
-                ).createShader(bounds),
-                child: Text(
-                  AppStrings.appName,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Discover amazing rooms',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark
-                      ? Colors.white.withOpacity(0.5)
-                      : Colors.black.withOpacity(0.5),
-                  letterSpacing: 0.3,
-                ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              _buildAppBarIconButton(
-                icon: FeatherIcons.search,
-                isDark: isDark,
-                onTap: () {},
-              ),
-              const SizedBox(width: 12),
-              _buildAppBarIconButton(
-                icon: FeatherIcons.bell,
-                isDark: isDark,
-                hasNotification: true,
-                onTap: () {},
-              ),
-              const SizedBox(width: 12),
-              _buildAppBarIconButton(
-                icon: isDark ? FeatherIcons.sun : FeatherIcons.moon,
-                isDark: isDark,
-                onTap: () {
-                  context.read<ThemeProvider>().toggleTheme();
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAppBarIconButton({
-    required IconData icon,
-    required bool isDark,
-    required VoidCallback onTap,
-    bool hasNotification = false,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ]
-                    : [
-                  Colors.black.withOpacity(0.08),
-                  Colors.black.withOpacity(0.03),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withOpacity(0.1)
-                    : Colors.black.withOpacity(0.08),
-              ),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  icon,
-                  color: isDark ? Colors.white : Colors.black,
-                  size: 20,
-                ),
-                if (hasNotification)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
-                        ),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF1A0A2E)
-                              : Colors.white,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFeaturedCarousel(List<RoomModel> featuredRooms, bool isDark) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFF1B8D), Color(0xFF9C27B0)],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      FeatherIcons.zap,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Featured Rooms',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.black.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      'See All',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: isDark
-                            ? Colors.white.withOpacity(0.7)
-                            : Colors.black.withOpacity(0.7),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      FeatherIcons.chevronRight,
-                      size: 14,
-                      color: isDark
-                          ? Colors.white.withOpacity(0.7)
-                          : Colors.black.withOpacity(0.7),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 220,
-          child: PageView.builder(
-            controller: _carouselController,
-            onPageChanged: (index) {
-              setState(() => _currentCarouselIndex = index);
-            },
-            itemCount: featuredRooms.length,
-            itemBuilder: (context, index) {
-              return _buildFeaturedCard(
-                featuredRooms[index],
-                isDark,
-                index == _currentCarouselIndex,
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(featuredRooms.length, (index) {
-            final isActive = index == _currentCarouselIndex;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: isActive ? 24 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                gradient: isActive
-                    ? const LinearGradient(
-                  colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
-                )
-                    : null,
-                color: isActive
-                    ? null
-                    : (isDark
-                    ? Colors.white.withOpacity(0.3)
-                    : Colors.black.withOpacity(0.2)),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            );
-          }),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFeaturedCard(RoomModel room, bool isDark, bool isActive) {
-    return GestureDetector(
-      onTap: () => context.push('/room/${room.id}', extra: room),
-      child: AnimatedScale(
-        scale: isActive ? 1.0 : 0.92,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: isActive ? 1.0 : 0.6,
-          duration: const Duration(milliseconds: 300),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: isActive
-                  ? [
-                BoxShadow(
-                  color: const Color(0xFFFF1B8D).withOpacity(0.3),
-                  blurRadius: 30,
-                  offset: const Offset(0, 15),
-                ),
-              ]
-                  : null,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(
-                    room.thumbnail ?? 'https://picsum.photos/seed/${room.id}/800/600',
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF6B2D9E), Color(0xFF2E1554)],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withOpacity(0.3),
-                          Colors.black.withOpacity(0.8),
-                        ],
-                        stops: const [0.0, 0.5, 1.0],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 16,
-                    left: 16,
-                    right: 16,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFF1B8D).withOpacity(0.4),
-                                blurRadius: 10,
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'LIVE',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.4),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(FeatherIcons.eye, color: Colors.white, size: 14),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _formatCount(room.participantCount),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(24),
-                        bottomRight: Radius.circular(24),
-                      ),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                        child: Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withOpacity(0.2),
-                                Colors.black.withOpacity(0.6),
-                              ],
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    colors: [Color(0xFFFF1B8D), Color(0xFF9C27B0)],
-                                  ),
-                                ),
-                                child: CustomAvatar(
-                                  imageUrl: room.host.avatar,
-                                  name: room.host.username,
-                                  size: AvatarSize.md,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          _getCountryFlag(room.host.countryCode ?? 'US'),
-                                          style: const TextStyle(fontSize: 14),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            room.name,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      room.host.displayName ?? room.host.username,
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                decoration: BoxDecoration(
-                                  gradient: room.type == RoomType.video
-                                      ? const LinearGradient(
-                                    colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
-                                  )
-                                      : const LinearGradient(
-                                    colors: [Color(0xFF3B82F6), Color(0xFF9333EA)],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      room.type == RoomType.video ? FeatherIcons.video : FeatherIcons.mic,
-                                      color: Colors.white,
-                                      size: 14,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      room.type == RoomType.video ? 'Video' : 'Audio',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1065,185 +651,281 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildSectionTitle(bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFF1B8D), Color(0xFF9C27B0)],
-                  ),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'All Rooms',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black,
-                ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Icon(FeatherIcons.sliders, size: 18, color: isDark ? Colors.white.withOpacity(0.5) : Colors.black.withOpacity(0.5)),
-              const SizedBox(width: 6),
-              Text('Filter', style: TextStyle(fontSize: 13, color: isDark ? Colors.white.withOpacity(0.5) : Colors.black.withOpacity(0.5))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildDecorativeRoomCard(RoomModel room, bool isDark, int index) {
+    // Frame assets for top 3
+    String? frameAsset;
+    bool hasFrame = index < 3;
 
-  Widget _buildPremiumRoomCard(RoomModel room, bool isDark, int index) {
+    if (index == 0) {
+      frameAsset = 'assets/frames/first.png';
+    } else if (index == 1) {
+      frameAsset = 'assets/frames/second.png';
+    } else if (index == 2) {
+      frameAsset = 'assets/frames/third.png';
+    }
+
     return GestureDetector(
       onTap: () => context.push('/room/${room.id}', extra: room),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 20, offset: const Offset(0, 10))],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.network(
-                room.thumbnail ?? 'https://picsum.photos/seed/${room.id}/400/600',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [const Color(0xFF6B2D9E).withOpacity(0.8), const Color(0xFF2E1554).withOpacity(0.8)],
-                      ),
-                    ),
-                  );
-                },
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black.withOpacity(0.2), Colors.black.withOpacity(0.85)],
-                    stops: const [0.0, 0.4, 1.0],
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Main card content with conditional padding
+          Padding(
+            padding: hasFrame ? const EdgeInsets.all(5) : EdgeInsets.zero,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(hasFrame ? 15 : 20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
                   ),
-                ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(hasFrame ? 12 : 17),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(color: Colors.black.withOpacity(0.3), borderRadius: BorderRadius.circular(8)),
-                              child: Text(_getCountryFlag(room.host.countryCode ?? 'US'), style: const TextStyle(fontSize: 14)),
+                    Image.network(
+                      room.thumbnail ?? 'https://picsum.photos/seed/${room.id}/400/600',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                const Color(0xFF6B2D9E).withOpacity(0.8),
+                                const Color(0xFF2E1554).withOpacity(0.8),
+                              ],
                             ),
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)]),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(width: 5, height: 5, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
-                              const SizedBox(width: 4),
-                              const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                            ],
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                    const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        gradient: room.type == RoomType.video
-                            ? LinearGradient(colors: [const Color(0xFFFF1B8D).withOpacity(0.9), const Color(0xFFFF6B9D).withOpacity(0.9)])
-                            : LinearGradient(colors: [const Color(0xFF3B82F6).withOpacity(0.9), const Color(0xFF9333EA).withOpacity(0.9)]),
-                        borderRadius: BorderRadius.circular(8),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withOpacity(0.2),
+                            Colors.black.withOpacity(0.85),
+                          ],
+                          stops: const [0.0, 0.4, 1.0],
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(hasFrame ? 10 : 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(room.type == RoomType.video ? FeatherIcons.video : FeatherIcons.mic, color: Colors.white, size: 11),
-                          const SizedBox(width: 4),
-                          Text(room.type == RoomType.video ? 'Video' : 'Audio', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(1.5),
-                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFF1B8D), Color(0xFF9C27B0)])),
-                          child: CustomAvatar(imageUrl: room.host.avatar, name: room.host.username, size: AvatarSize.sm),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            room.host.displayName ?? room.host.username,
-                            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Icon(FeatherIcons.eye, color: Colors.white, size: 12),
-                              const SizedBox(width: 5),
-                              Text(_formatCount(room.participantCount), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.3),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      _getCountryFlag(room.host.countryCode ?? 'US'),
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 5,
+                                      height: 5,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Text(
+                                      'LIVE',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
-                        ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              gradient: room.type == RoomType.video
+                                  ? LinearGradient(
+                                colors: [
+                                  const Color(0xFFFF1B8D).withOpacity(0.9),
+                                  const Color(0xFFFF6B9D).withOpacity(0.9),
+                                ],
+                              )
+                                  : LinearGradient(
+                                colors: [
+                                  const Color(0xFF3B82F6).withOpacity(0.9),
+                                  const Color(0xFF9333EA).withOpacity(0.9),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  room.type == RoomType.video ? FeatherIcons.video : FeatherIcons.mic,
+                                  color: Colors.white,
+                                  size: 11,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  room.type == RoomType.video ? 'Video' : 'Audio',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(1.5),
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [Color(0xFFFF1B8D), Color(0xFF9C27B0)],
+                                  ),
+                                ),
+                                child: CustomAvatar(
+                                  imageUrl: room.host.avatar,
+                                  name: room.host.username,
+                                  size: AvatarSize.sm,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  room.host.displayName ?? room.host.username,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(FeatherIcons.eye, color: Colors.white, size: 12),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      _formatCount(room.participantCount),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+
+          // Frame overlay for top 3 items
+          if (frameAsset != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Image.asset(
+                  frameAsset,
+                  fit: BoxFit.fill,
+                ),
+              ),
+            ),
+
+          // Friends badge (for some rooms)
+          if (index % 3 == 0 && index > 2)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'Friends',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1284,4 +966,35 @@ class _HomeScreenState extends State<HomeScreen>
     final categories = [RoomCategory.party, RoomCategory.music, RoomCategory.gaming, RoomCategory.talk, RoomCategory.casual];
     return categories[index % categories.length];
   }
+}
+
+// Custom Painter for Banner Pattern
+class _BannerPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    // Draw decorative wave patterns
+    for (int i = 0; i < 5; i++) {
+      final path = Path();
+      path.moveTo(0, size.height * 0.3 + (i * 10));
+
+      for (double x = 0; x < size.width; x += 20) {
+        path.quadraticBezierTo(
+          x + 10,
+          size.height * 0.3 + (i * 10) - 5,
+          x + 20,
+          size.height * 0.3 + (i * 10),
+        );
+      }
+
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

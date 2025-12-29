@@ -64,6 +64,8 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/animations/
+    - assets/drawables/
+    - assets/frames/
 
 
   fonts:
