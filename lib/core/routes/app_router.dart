@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../presentation/screens/auth/welcome_screen.dart';
 import '../../presentation/screens/auth/gender_selection_screen.dart';
 import '../../presentation/screens/auth/age_selection_screen.dart';
+import '../../presentation/screens/games/game_screen.dart';
 import '../../presentation/screens/main/main_navigation.dart';
 import '../../presentation/screens/room/room_detail_screen.dart';
 import '../../data/models/room_model.dart';
@@ -33,6 +34,10 @@ class AppRouter {
           final room = state.extra as RoomModel;
           return RoomDetailScreen(room: room);
         },
+      ),
+      GoRoute(
+        path: '/games',
+        builder: (context, state) => const GamesScreen(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

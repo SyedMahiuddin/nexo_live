@@ -2,7 +2,7 @@ class AppStrings {
   AppStrings._();
 
   // App
-  static const String appName = 'NEXO Live';
+  static const String appName = 'AUDIO Live';
   static const String appTagline = 'Connect, Stream, Socialize';
 
   // Auth

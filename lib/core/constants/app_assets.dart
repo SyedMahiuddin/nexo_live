@@ -4,7 +4,7 @@ class AppAssets {
   AppAssets._();
 
   // App Info
-  static const String appName = 'NEXO Live';
+  static const String appName = 'AUDIO Live';
   static const String appVersion = '1.0.0';
 
   // Emoji Illustrations (Work immediately, no downloads needed!)

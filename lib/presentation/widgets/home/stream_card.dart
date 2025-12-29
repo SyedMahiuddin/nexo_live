@@ -34,23 +34,22 @@ class StreamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        // Create a mock room model and navigate
         final mockRoom = _createMockRoom();
         context.push('/room/${mockRoom.id}', extra: mockRoom);
       },
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: AppColors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+          borderRadius: BorderRadius.circular(20),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -79,103 +78,65 @@ class StreamCard extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppColors.black.withOpacity(0.4),
-                      AppColors.transparent,
-                      AppColors.black.withOpacity(0.7),
+                      Colors.black.withOpacity(0.3),
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.7),
                     ],
-                    stops: const [0.0, 0.5, 1.0],
+                    stops: const [0.0, 0.4, 1.0],
                   ),
                 ),
               ),
 
               // Content
               Padding(
-                padding: const EdgeInsets.all(AppDimensions.sm + 4),
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Row (Country, Viewers, Live)
+                    // Top Row (Country & Viewers)
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.black.withOpacity(0.5),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            countryCode,
-                            style: const TextStyle(
-                              color: AppColors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                        _buildCountryFlag(),
                         const Spacer(),
-                        if (isLive) const CustomBadge.live(),
-                      ],
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    // Viewer Count
-                    Row(
-                      children: [
-                        const Icon(
-                          FeatherIcons.eye,
-                          color: AppColors.white,
-                          size: 12,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _formatViewerCount(viewerCount),
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        _buildViewerCount(),
                       ],
                     ),
 
                     const Spacer(),
 
                     // Room Type Badge
-                    CustomBadge(
-                      text: roomType,
-                      backgroundColor: AppColors.darkCard.withOpacity(0.8),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    // User Info
-                    Row(
-                      children: [
-                        CustomAvatar(
-                          imageUrl: userAvatarUrl,
-                          name: userName,
-                          size: AvatarSize.sm,
-                          hasBorder: true,
-                          borderColor: AppColors.white,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF7C4DFF), Color(0xFF536DFE)],
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            userName,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            roomType == 'Video Room'
+                                ? Icons.videocam_rounded
+                                : Icons.mic_rounded,
+                            color: Colors.white,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            roomType == 'Video Room' ? 'Video Room' : 'Audio Room',
                             style: const TextStyle(
-                              color: AppColors.white,
-                              fontSize: 12,
+                              color: Colors.white,
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -187,6 +148,70 @@ class StreamCard extends StatelessWidget {
     );
   }
 
+  Widget _buildCountryFlag() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _getCountryFlag(countryCode),
+            style: const TextStyle(fontSize: 14),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewerCount() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.remove_red_eye_rounded,
+            color: Colors.white,
+            size: 14,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            _formatViewerCount(viewerCount),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getCountryFlag(String code) {
+    final flags = {
+      'US': '🇺🇸',
+      'UK': '🇬🇧',
+      'JP': '🇯🇵',
+      'KR': '🇰🇷',
+      'FR': '🇫🇷',
+      'DE': '🇩🇪',
+      'BR': '🇧🇷',
+      'IN': '🇮🇳',
+      'SA': '🇸🇦',
+      'EG': '🇪🇬',
+    };
+    return flags[code] ?? '🌍';
+  }
+
   String _formatViewerCount(int count) {
     if (count >= 1000000) {
       return '${(count / 1000000).toStringAsFixed(1)}M';
@@ -196,7 +221,6 @@ class StreamCard extends StatelessWidget {
     return count.toString();
   }
 
-  // Create a mock room model for navigation
   RoomModel _createMockRoom() {
     final mockHost = UserModel(
       id: streamId,
@@ -208,7 +232,6 @@ class StreamCard extends StatelessWidget {
       createdAt: DateTime.now(),
     );
 
-    // Generate mock participants
     final participants = List.generate(
       viewerCount > 20 ? 20 : viewerCount,
           (index) => UserModel(

@@ -1,10 +1,9 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../widgets/common/custom_button.dart';
-import '../../widgets/common/gradient_background.dart';
+import '../../../core/constants/app_strings.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -14,206 +13,467 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+    with TickerProviderStateMixin {
+  late AnimationController _glowController;
+  late Animation<double> _glowAnimation;
+  late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
   late Animation<Offset> _slideAnimation;
+  late AnimationController _waveController;
+  late Animation<double> _waveAnimation;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+
+    // Glow animation
+    _glowController = AnimationController(
+      duration: const Duration(milliseconds: 2000),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _glowAnimation = Tween<double>(begin: 0.3, end: 0.8).animate(
+      CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
+    );
+
+    // Fade and slide animation
+    _fadeController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
-      ),
-    );
-
-    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.5, curve: Curves.easeOutBack),
+        parent: _fadeController,
+        curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
       ),
     );
 
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.5),
+      begin: const Offset(0, 0.3),
       end: Offset.zero,
     ).animate(
       CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.3, 0.8, curve: Curves.easeOut),
+        parent: _fadeController,
+        curve: const Interval(0.2, 0.8, curve: Curves.easeOut),
       ),
     );
 
-    _controller.forward();
+    // Wave animation for hand emoji
+    _waveController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+
+    _waveAnimation = Tween<double>(begin: 0, end: 0.2).animate(
+      CurvedAnimation(parent: _waveController, curve: Curves.easeInOut),
+    );
+
+    _fadeController.forward();
+
+    // Start wave animation after delay
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) {
+        _waveController.repeat(reverse: true);
+      }
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _glowController.dispose();
+    _fadeController.dispose();
+    _waveController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     return Scaffold(
-      body: GradientBackground.purple(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.paddingScreen * 2),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Spacer(),
-
-                // Animated Hand Wave Emoji
-                ScaleTransition(
-                  scale: _scaleAnimation,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: const _WavingHand(),
-                  ),
-                ),
-
-                const SizedBox(height: AppDimensions.xl),
-
-                // Welcome Text
-                FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: Text(
-                    AppStrings.welcome,
-                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: AppDimensions.md),
-
-                // Tagline
-                FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: Text(
-                    AppStrings.appTagline,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.white.withOpacity(0.9),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-
-                const Spacer(),
-
-                // Get Started Button
-                SlideTransition(
-                  position: _slideAnimation,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: CustomButton(
-                      text: AppStrings.getStarted,
-                      onPressed: () => context.push('/gender-selection'),
-                      gradient: AppColors.pinkGradient,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: AppDimensions.md),
-
-                // Skip Button
-                SlideTransition(
-                  position: _slideAnimation,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: CustomButton(
-                      text: AppStrings.skip,
-                      onPressed: () => context.go('/main'),
-                      type: ButtonType.text,
-                      textColor: AppColors.white,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: AppDimensions.xl),
-              ],
-            ),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF6B2D9E),
+              Color(0xFF4A1B7F),
+              Color(0xFF2E1554),
+              Color(0xFF1A0A2E),
+            ],
+            stops: [0.0, 0.3, 0.6, 1.0],
           ),
+        ),
+        child: Stack(
+          children: [
+            // Background glow effects
+            _buildBackgroundEffects(size),
+
+            // Main content
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    const Spacer(flex: 2),
+
+                    // Logo and welcome illustration
+                    _buildWelcomeIllustration(),
+
+                    const SizedBox(height: 40),
+
+                    // Welcome text
+                    _buildWelcomeText(),
+
+                    const Spacer(flex: 3),
+
+                    // Buttons
+                    _buildButtons(),
+
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
 
-class _WavingHand extends StatefulWidget {
-  const _WavingHand();
+  Widget _buildBackgroundEffects(Size size) {
+    return Stack(
+      children: [
+        // Top right pink glow
+        Positioned(
+          top: -100,
+          right: -100,
+          child: AnimatedBuilder(
+            animation: _glowAnimation,
+            builder: (context, child) {
+              return Container(
+                width: 350,
+                height: 350,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFFF1B8D).withOpacity(_glowAnimation.value * 0.4),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
 
-  @override
-  State<_WavingHand> createState() => _WavingHandState();
-}
+        // Left purple glow
+        Positioned(
+          top: size.height * 0.3,
+          left: -150,
+          child: AnimatedBuilder(
+            animation: _glowAnimation,
+            builder: (context, child) {
+              return Container(
+                width: 400,
+                height: 400,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFF9C27B0).withOpacity(_glowAnimation.value * 0.3),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
 
-class _WavingHandState extends State<_WavingHand>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+        // Bottom blue glow
+        Positioned(
+          bottom: -50,
+          right: size.width * 0.2,
+          child: AnimatedBuilder(
+            animation: _glowAnimation,
+            builder: (context, child) {
+              return Container(
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFF3B82F6).withOpacity(_glowAnimation.value * 0.25),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 500),
-      vsync: this,
+        // Floating particles
+        ...List.generate(8, (index) => _buildFloatingParticle(index, size)),
+      ],
     );
-
-    _animation = Tween<double>(begin: 0, end: 0.1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-
-    _controller.repeat(reverse: true);
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  Widget _buildFloatingParticle(int index, Size size) {
+    final positions = [
+      Offset(size.width * 0.1, size.height * 0.2),
+      Offset(size.width * 0.85, size.height * 0.15),
+      Offset(size.width * 0.15, size.height * 0.5),
+      Offset(size.width * 0.9, size.height * 0.45),
+      Offset(size.width * 0.3, size.height * 0.7),
+      Offset(size.width * 0.75, size.height * 0.65),
+      Offset(size.width * 0.2, size.height * 0.85),
+      Offset(size.width * 0.8, size.height * 0.8),
+    ];
 
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return Transform.rotate(
-          angle: _animation.value,
-          child: Container(
-            width: 120,
-            height: 120,
+    final colors = [
+      const Color(0xFFFF1B8D),
+      const Color(0xFFFFD700),
+      const Color(0xFF9C27B0),
+      const Color(0xFF3B82F6),
+      const Color(0xFFFF6B9D),
+      const Color(0xFF10B981),
+      const Color(0xFFFFA500),
+      const Color(0xFF00D4FF),
+    ];
+
+    return Positioned(
+      left: positions[index].dx,
+      top: positions[index].dy,
+      child: AnimatedBuilder(
+        animation: _glowAnimation,
+        builder: (context, child) {
+          return Container(
+            width: 8 + (index % 3) * 4.0,
+            height: 8 + (index % 3) * 4.0,
             decoration: BoxDecoration(
-              gradient: AppColors.goldGradient,
               shape: BoxShape.circle,
+              color: colors[index].withOpacity(_glowAnimation.value * 0.6),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.pinkLight.withOpacity(0.3),
-                  blurRadius: 30,
-                  spreadRadius: 10,
+                  color: colors[index].withOpacity(_glowAnimation.value * 0.4),
+                  blurRadius: 10,
+                  spreadRadius: 2,
                 ),
               ],
             ),
-            child: const Center(
-              child: Text(
-                '👋',
-                style: TextStyle(fontSize: 60),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildWelcomeIllustration() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: Column(
+          children: [
+            // Animated hand wave with glow
+            AnimatedBuilder(
+              animation: _glowAnimation,
+              builder: (context, child) {
+                return Container(
+                  width: 140,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFFFF1B8D),
+                        Color(0xFF9C27B0),
+                        Color(0xFF3B82F6),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFF1B8D)
+                            .withOpacity(_glowAnimation.value * 0.5),
+                        blurRadius: 40,
+                        spreadRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: AnimatedBuilder(
+                      animation: _waveAnimation,
+                      builder: (context, child) {
+                        return Transform.rotate(
+                          angle: _waveAnimation.value,
+                          child: const Text(
+                            '👋',
+                            style: TextStyle(fontSize: 70),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWelcomeText() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: Column(
+          children: [
+            // App name with gradient
+            ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                colors: [Colors.white, Color(0xFFFF6B9D)],
+              ).createShader(bounds),
+              child: const Text(
+                'AUDIO Live',
+                style: TextStyle(
+                  fontSize: 42,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  letterSpacing: 2,
+                ),
               ),
             ),
-          ),
-        );
-      },
+            const SizedBox(height: 16),
+
+            // Tagline
+            Text(
+              'Connect, Stream, Socialize',
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.white.withOpacity(0.9),
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Description
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                'Join millions of people sharing moments,\nvoice chats, and live streams',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.white.withOpacity(0.7),
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildButtons() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: Column(
+          children: [
+            // Get Started Button
+            GestureDetector(
+              onTap: () => context.push('/gender-selection'),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFF1B8D), Color(0xFFFF6B9D)],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFF1B8D).withOpacity(0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Get Started',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Skip Button
+            GestureDetector(
+              onTap: () => context.go('/main'),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 1.5,
+                  ),
+                ),
+                child: const Center(
+                  child: Text(
+                    'Skip for now',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Terms text
+            Text(
+              'By continuing, you agree to our Terms & Privacy Policy',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withOpacity(0.5),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

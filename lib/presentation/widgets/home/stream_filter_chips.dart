@@ -43,8 +43,8 @@ class StreamFilterChips extends StatelessWidget {
                 color: isSelected
                     ? null
                     : isDark
-                    ? AppColors.darkCard
-                    : AppColors.lightCard,
+                    ? Colors.white.withOpacity(0.15)
+                    : Colors.black.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(AppDimensions.radiusRound),
                 boxShadow: isSelected
                     ? [
@@ -63,8 +63,8 @@ class StreamFilterChips extends StatelessWidget {
                     color: isSelected
                         ? AppColors.white
                         : isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
+                        ? AppColors.white
+                        : AppColors.black,
                     fontSize: 14,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                   ),
